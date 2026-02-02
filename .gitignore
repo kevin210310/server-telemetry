@@ -1,0 +1,6 @@
+certs/*
+
+node_modules/*
+mosquitto/data/*
+mosquitto/log/*
+mosquitto/config/passwd
