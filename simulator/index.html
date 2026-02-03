@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MQTT Dashboard</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mqtt/5.14.1/mqtt.min.js"></script>
+    <script src="./config/config.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .device {
+            background: white;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .device h3 {
+            margin: 0 0 10px 0;
+            color: #333;
+        }
+
+        .metric {
+            display: inline-block;
+            margin-right: 20px;
+        }
+
+        .metric label {
+            font-weight: bold;
+            color: #666;
+        }
+
+        .status {
+            padding: 5px 10px;
+            border-radius: 4px;
+            display: inline-block;
+        }
+
+        .connected {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .disconnected {
+            background: #f44336;
+            color: white;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>📊 MQTT IoT Dashboard</h1>
+        <div id="connection-status" class="status disconnected">Desconectado</div>
+        <div id="devices"></div>
+    </div>
+
+    <script>
+        // Usar WSS con TLS
+        const client = mqtt.connect(CONFIG.BROKER_URL, {
+            username: CONFIG.USERNAME,
+            password: CONFIG.PASSWORD,
+            rejectUnauthorized: CONFIG.REJECT_UNAUTHORIZED
+        });
+
+        const devices = {};
+        const statusEl = document.getElementById('connection-status');
+        const devicesEl = document.getElementById('devices');
+
+        client.on('connect', () => {
+            console.log('✅ Conectado al broker');
+            statusEl.textContent = 'Conectado';
+            statusEl.className = 'status connected';
+
+            // Suscribirse a telemetría
+            client.subscribe('devices/+/telemetry', { qos: 1 });
+        });
+
+        client.on('message', (topic, message) => {
+            try {
+                const data = JSON.parse(message.toString());
+                updateDevice(data);
+            } catch (e) {
+                console.error('Error al parsear mensaje:', e);
+            }
+        });
+
+        client.on('error', (error) => {
+            console.error('❌ Error:', error);
+            statusEl.textContent = 'Error';
+            statusEl.className = 'status disconnected';
+        });
+
+        function updateDevice(data) {
+            if (!devices[data.deviceId]) {
+                devices[data.deviceId] = document.createElement('div');
+                devices[data.deviceId].className = 'device';
+                devices[data.deviceId].id = data.deviceId;
+                devicesEl.appendChild(devices[data.deviceId]);
+            }
+
+            devices[data.deviceId].innerHTML = `
+        <h3>🔌 ${data.deviceId}</h3>
+        <div class="metric">
+          <label>🌡️ Temperatura:</label> ${data.temperature}°C
+        </div>
+        <div class="metric">
+          <label>💧 Humedad:</label> ${data.humidity}%
+        </div>
+        <div class="metric">
+          <label>🔋 Batería:</label> ${data.battery}%
+        </div>
+        <div class="metric">
+          <label>⏰ Última actualización:</label> ${new Date(data.timestamp).toLocaleTimeString()}
+        </div>
+      `;
+        }
+    </script>
+</body>
+
+</html>
