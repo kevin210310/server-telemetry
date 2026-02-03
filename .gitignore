@@ -4,3 +4,6 @@ node_modules/*
 mosquitto/data/*
 mosquitto/log/*
 mosquitto/config/passwd
+
+simulator/config/config.js
+simulator/node_modules/*
